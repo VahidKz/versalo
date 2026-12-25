@@ -34,11 +34,13 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - name: Mobile speed must be 90 or more
+      - name: Mobile speed must be 90 or more (middle of three runs)
         run: |
           python3 -m http.server 8000 --bind 127.0.0.1 >/dev/null 2>&1 &
           sleep 2
-          npx --yes lighthouse@13.9.1 ${{ github.event_name == 'push' && env.LOCAL_URL || env.LIVE_URL }} \
-            --quiet --output=json --output-path=report.json --chrome-flags="--headless=new"
-          jq -r '.categories[] | "\(.title): \(.score * 100 | round)"' report.json
-          jq -e '.categories.performance.score >= 0.9' report.json
+          for run in 1 2 3; do
+            npx --yes lighthouse@13.9.1 ${{ github.event_name == 'push' && env.LOCAL_URL || env.LIVE_URL }} \
+              --quiet --output=json --output-path=report-$run.json --chrome-flags="--headless=new"
+            jq -r '[.categories[] | "\(.title) \(.score * 100 | round)"] | join(", ")' report-$run.json
+          done
+          jq -s -e '[.[].categories.performance.score] | sort | .[1] >= 0.9' report-*.json
