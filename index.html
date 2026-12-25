@@ -39,6 +39,7 @@ h1{font-size:clamp(2.75rem,8vw,4.75rem)}
 .btn{display:inline-block;border:0;border-radius:8px;background:var(--ink);color:#fff;font:inherit;font-weight:700;padding:14px 24px;text-decoration:none;cursor:pointer}
 .btn:hover{background:#2a3163}
 .hero .btn{margin-top:28px}
+.start{margin-top:14px;font-weight:600}
 
 /* the woven label: tap a line, the product changes language */
 .label{background:#fff;border-radius:4px;padding:10px;max-width:420px;width:100%;justify-self:center;box-shadow:0 18px 40px -18px rgba(21,26,58,.55)}
@@ -103,6 +104,7 @@ footer.wrap{padding-block:28px;color:var(--soft);font-size:.9375rem}
    <h1>Sell in 30 languages by Friday</h1>
    <p class="lead">Versalo translates your whole Shopify store in one click. Read through the words you care about during the week, and open to new customers before the weekend.</p>
    <a class="btn" href="#signup">Translate my store</a>
+   <p class="start">Start today, open on <span id="friday">Friday</span>.</p>
   </div>
 
   <div class="label" role="group" aria-label="Example product in six languages">
@@ -177,6 +179,16 @@ footer.wrap{padding-block:28px;color:var(--soft);font-size:.9375rem}
 <script>
 window.dataLayer = window.dataLayer || [];
 
+// The headline says "by Friday", so name the date. Leave at least two days to read the translations.
+function nextFriday(today) {
+  let days = (5 - today.getDay() + 7) % 7;
+  if (days < 2) days += 7;
+  const friday = new Date(today.getFullYear(), today.getMonth(), today.getDate() + days);
+  return friday.toLocaleDateString("en-US", {weekday: "long", month: "long", day: "numeric"});
+}
+const friday = nextFriday(new Date());
+document.getElementById("friday").textContent = friday;
+
 // Signup form
 const form = document.getElementById("form");
 const checks = {
@@ -201,7 +213,7 @@ form.addEventListener("submit", event => {
   if (bad.length) return document.getElementById(bad[0]).focus();
 
   document.getElementById("done-text").textContent =
-    "Thank you, " + form.elements.name.value.trim() + ". The next step is to connect your Shopify store.";
+    "Thank you, " + form.elements.name.value.trim() + ". Connect your Shopify store next, and you can open in 30 languages on " + friday + ".";
   form.hidden = true;
   const done = document.getElementById("done");
   done.hidden = false;

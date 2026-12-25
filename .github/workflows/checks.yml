@@ -1,0 +1,44 @@
+name: checks
+
+on:
+  push:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * *" # every morning, on the live page
+
+permissions:
+  contents: read
+
+env:
+  LIVE_URL: https://vahidkz.github.io/versalo/
+  LOCAL_URL: http://127.0.0.1:8000/
+
+jobs:
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install playwright==1.63.0
+      - name: Test the page in Chrome
+        run: |
+          python -m http.server 8000 --bind 127.0.0.1 >/dev/null 2>&1 &
+          sleep 2
+          python tests/test_page.py ${{ github.event_name == 'push' && env.LOCAL_URL || env.LIVE_URL }}
+
+  speed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Mobile speed must be 90 or more
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 >/dev/null 2>&1 &
+          sleep 2
+          npx --yes lighthouse@13.9.1 ${{ github.event_name == 'push' && env.LOCAL_URL || env.LIVE_URL }} \
+            --quiet --output=json --output-path=report.json --chrome-flags="--headless=new"
+          jq -r '.categories[] | "\(.title): \(.score * 100 | round)"' report.json
+          jq -e '.categories.performance.score >= 0.9' report.json

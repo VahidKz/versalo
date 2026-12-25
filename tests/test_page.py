@@ -3,6 +3,7 @@
 Usage: python tests/test_page.py URL [SCREENSHOT_FOLDER]
 """
 import sys
+from datetime import datetime
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -27,6 +28,15 @@ WRONG_EMAILS = [
     "anna@shop..com",
     "anna@@shop.com",
 ]
+
+# Visit day -> the Friday the page should promise (at least two days away)
+FRIDAYS = {
+    datetime(2026, 12, 28, 12): "Friday, January 1",  # Monday
+    datetime(2026, 12, 30, 12): "Friday, January 1",  # Wednesday
+    datetime(2026, 12, 31, 12): "Friday, January 8",  # Thursday: tomorrow is too soon
+    datetime(2027, 1, 1, 12): "Friday, January 8",  # Friday
+    datetime(2027, 1, 3, 12): "Friday, January 8",  # Sunday
+}
 
 EXPECTED_DATA_LAYER = [{"event": "generate_lead", "plan": "starter"}]
 
@@ -63,6 +73,16 @@ def test_language_label(page):
     page.click("[data-lang=fa]")
     check("Persian reads right to left", page.locator("#product").get_attribute("dir") == "rtl")
     page.click("[data-lang=en]")
+
+
+def test_friday_date(browser, url):
+    for today, expected in FRIDAYS.items():
+        page = browser.new_page()
+        page.clock.set_fixed_time(today)
+        page.goto(url)
+        shown = page.locator("#friday").inner_text()
+        check(f"visit on {today:%A %d %B}: promises {expected}", shown == expected, shown)
+        page.close()
 
 
 def test_form_errors(page):
@@ -138,6 +158,8 @@ def main():
 
             check(f"{width}px: no console errors", not errors, errors)
             page.close()
+
+        test_friday_date(browser, url)
         browser.close()
 
     print(f"\n{failed} failed" if failed else "\nAll checks passed")
